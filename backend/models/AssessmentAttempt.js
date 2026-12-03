@@ -9,6 +9,7 @@ const assessmentAttemptSchema = new mongoose.Schema({
   startTime: {type: Date, required: true},
   endTime: Date,
   remainingTime: Number,
+  answers: { type: [mongoose.Schema.Types.Mixed], default: [] },
   score: {type: Number, default: 0},
   status: {type: String, enum: ['In Progress','Submitted','Evaluated'], default: 'In Progress', index: true}
 },{timestamps:true});

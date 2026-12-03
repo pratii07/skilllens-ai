@@ -1,1 +1,1 @@
-{"name":"skilllens-backend","private":true,"type":"module","scripts":{"start":"node index.js","dev":"node --watch index.js"},"dependencies":{"bcryptjs":"latest","cors":"latest","dotenv":"latest","express":"latest","jsonwebtoken":"latest","mongoose":"latest"}}
+{"name":"skilllens-backend","private":true,"type":"module","scripts":{"start":"node index.js","dev":"node --watch index.js"},"dependencies":{"bcryptjs":"latest","cors":"latest","dotenv":"latest","express":"latest","jsonwebtoken":"latest","mongoose":"latest","multer":"^2.5.0","yauzl":"^3.4.0"}}

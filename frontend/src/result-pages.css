@@ -83,3 +83,17 @@
 @media(max-width:700px){.assessment-progress-card{grid-column:1}.assessment-graph{min-height:150px}.graph-assessment-label{font-size:8px}.student-result-summary{align-items:flex-start;padding:14px}.result-summary-score{min-width:74px}.result-summary-score>strong{font-size:16px}.result-detail-stats{grid-template-columns:1fr}.result-detail-heading h2{font-size:17px}}
 @media(max-width:700px){.student-dashboard .assessment-progress-card{padding:15px}.assessment-progress-card .assessment-graph{min-height:0}.assessment-graph-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.assessment-graph-metrics>div{min-height:62px;padding:8px}.assessment-graph-metrics strong{font-size:15px}}
 @media(max-width:700px){.student-completion-card{padding:30px 20px}.student-completion-card h1{font-size:25px}.completion-score>strong{font-size:42px}}
+.earned-marks-display{position:relative;display:grid;justify-items:center;gap:6px;min-width:230px;margin:18px auto;padding:20px 30px;border-radius:20px;background:radial-gradient(circle at 18% 12%,rgba(255,255,255,.95),transparent 38%),linear-gradient(135deg,#f0efff,#e7f7f3);border:1px solid #dcdcf5;box-shadow:0 14px 32px rgba(83,91,154,.12)}.earned-marks-display>span{font-size:10px;letter-spacing:1.5px;font-weight:900;color:#737b92}.earned-marks-display>div{display:flex;align-items:baseline;gap:10px}.earned-marks-display strong{font:900 58px/1 Manrope,sans-serif;letter-spacing:-2px;color:#655dc0}.earned-marks-display i{font:500 26px Manrope,sans-serif;color:#a2a9b8}.earned-marks-display b{font:800 26px Manrope,sans-serif;color:#455468}.earned-marks-display small{color:#798397;font-size:11px}
+.mcq-result-overview{display:grid;gap:14px}
+.mcq-result-overview-heading{display:flex;align-items:center;gap:14px}
+.mcq-result-overview-heading>div{flex:1}
+.mcq-result-overview-heading h3{margin:5px 0 0;color:#344052;font:800 15px Manrope,sans-serif}
+.mcq-result-overview-heading>strong{color:#625bb8;font:800 24px Manrope,sans-serif;white-space:nowrap}
+.mcq-result-overview-heading>strong small{color:#8b95a3;font:600 11px 'DM Sans',sans-serif}
+.mcq-result-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.mcq-result-stat-grid>div{display:grid;gap:5px;padding:11px 12px;border:1px solid #e9edf2;border-radius:9px;background:#fafbfc}
+.mcq-result-stat-grid span{color:#8a94a3;font-size:9px;font-weight:800;letter-spacing:.35px}
+.mcq-result-stat-grid strong{color:#344052;font:800 18px Manrope,sans-serif}
+.mcq-result-summary{margin:0;color:#687487;font-size:12px;line-height:1.6}
+.mcq-result-overview .mcq-result-summary{padding-top:12px;border-top:1px solid #edf0f4}
+@media(max-width:700px){.mcq-result-overview-heading{align-items:flex-start;flex-wrap:wrap}.mcq-result-overview-heading>div{flex-basis:100%}.mcq-result-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

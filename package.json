@@ -7,6 +7,7 @@
         "dev:backend": "npm run dev --prefix backend",
         "build": "npm run build --prefix frontend",
         "check": "node --check backend/index.js && node --check backend/routes/auth.js && node --check backend/routes/assessments.js && npm run build",
+        "test": "node --test backend/test/*.test.js",
         "server": "npm start --prefix backend",
         "start": "npm run server"
     },

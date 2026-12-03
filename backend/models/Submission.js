@@ -4,10 +4,36 @@ const reviewItemSchema = new mongoose.Schema({
   index: Number,
   text: String,
   type: { type: String },
+  status: { type: String, enum: ['correct', 'wrong', 'not_answered', 'needs_review'] },
+  answer: mongoose.Schema.Types.Mixed,
   correctAnswer: mongoose.Schema.Types.Mixed,
+  expectedAnswer: String,
+  earned: Number,
+  maxMarks: Number,
+  aiAnalysis: String,
+  feedback: String,
   options: [mongoose.Schema.Types.Mixed],
   correct: Boolean,
   explanation: String
+}, { _id: false });
+
+const questionResultSchema = new mongoose.Schema({
+  index: Number,
+  text: String,
+  type: String,
+  status: { type: String, enum: ['correct', 'wrong', 'not_answered', 'needs_review'] },
+  answer: mongoose.Schema.Types.Mixed,
+  correctAnswer: mongoose.Schema.Types.Mixed,
+  expectedAnswer: String,
+  earned: Number,
+  maxMarks: Number,
+  feedback: String,
+  aiAnalysis: String
+}, { _id: false });
+
+const practicalSubmissionSchema = new mongoose.Schema({
+  status: { type: String, enum: ['awaiting_evaluation', 'evaluating', 'evaluated', 'failed'], default: 'awaiting_evaluation' },
+  submittedAt: { type: Date, default: Date.now }
 }, { _id: false });
 
 const submissionSchema = new mongoose.Schema({
@@ -16,7 +42,8 @@ const submissionSchema = new mongoose.Schema({
   studentName: { type: String, required: true, trim: true },
   studentEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
   attempt: { type: mongoose.Schema.Types.ObjectId, ref: 'AssessmentAttempt', required: false },
-  status: { type: String, enum: ['Submitted', 'Evaluated'], default: 'Submitted' },
+  status: { type: String, enum: ['Submitted', 'Evaluated', 'Evaluation Failed'], default: 'Submitted' },
+  practicalSubmission: { type: practicalSubmissionSchema, default: undefined },
   result: {
     score: Number,
     totalPossible: Number,
@@ -26,14 +53,18 @@ const submissionSchema = new mongoose.Schema({
     summary: String,
     strengths: [String],
     gaps: [String],
+    confidentIn: [String],
+    improvementAreas: [String],
     nextSteps: [String],
     improvements: [String],
     mentorFeedback: String,
+    practicalReview: [mongoose.Schema.Types.Mixed],
     correctCount: Number,
     wrongCount: Number,
     correctQuestions: [String],
     wrongQuestions: [String],
-    questionReview: [reviewItemSchema]
+    questionReview: [reviewItemSchema],
+    questionResults: [questionResultSchema]
   }
 }, { timestamps: true });
 
