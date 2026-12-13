@@ -238,7 +238,7 @@ export default function App() {
   const publishedFiltered = published.filter(a => (filters.subject === 'All' || a.subject === filters.subject) && (filters.phase === 'All' || a.phase === filters.phase) && (filters.difficulty === 'All' || a.difficulty === filters.difficulty));
   if (!user || role === 'guest') return <Login onLogin={(session) => { save('skilllens_user', session); setUser(session.user || session) }} />;
   if (role === 'student') return <StudentDashboard user={user} onLogout={() => { localStorage.removeItem('skilllens_user'); setUser(null) }} />
-  return <div className="sl-app"><aside className="sl-sidebar"><div className="sl-brand"><div className="logo"><span /><span /></div><b>SkillLens</b><em>AI</em></div><nav>{[{label:'Dashboard',page:'Dashboard',Icon:LayoutDashboard},{label:'Create Assessment',page:'Create Assessment',Icon:Plus},{label:'My Assessments',page:'My Assessments',Icon:ClipboardCheck},{label:'MCQ Assessment',page:'MCQ Assessment',Icon:Users},{label:'Practical Submissions',page:'Practical Submissions',Icon:FileText},{label:'AI Insights',page:'AI Insights',Icon:BarChart3}].map(({label,page,Icon}) => <button key={label} className={active === page ? 'nav active' : 'nav'} onClick={() => { if (page === 'Create Assessment') { setEditing(emptyAssessment()); setActive(page); return } setActive(page) }}><Icon size={18} /><span>{label}</span></button>)}</nav><div className="side-bottom"><button className="nav"><Settings size={18} /><span>Settings</span></button><button className="nav"><HelpCircle size={18} /><span>Help & support</span></button><div className="profile"><div className="avatar">{user.name?.split(/\s+/).map(n => n[0]).join('').slice(0, 2).toUpperCase()}</div><div><b>{user.name}</b><small>Mentor</small></div><ChevronRight size={16} /></div></div></aside>
+  return <div className="sl-app"><aside className="sl-sidebar"><div className="sl-brand"><div className="logo"><span /><span /></div><b>SkillLens</b><em>AI</em></div><nav>{[{label:'Dashboard',page:'Dashboard',Icon:LayoutDashboard},{label:'Create Assessment',page:'Create Assessment',Icon:Plus},{label:'My Assessments',page:'My Assessments',Icon:ClipboardCheck},{label:'MCQ Assessment',page:'MCQ Assessment',Icon:Users},{label:'Practical Submissions',page:'Practical Submissions',Icon:FileText},{label:'AI Insights',page:'AI Insights',Icon:BarChart3},{label:'Model Consumption',page:'Model Consumption',Icon:BarChart3}].map(({label,page,Icon}) => <button key={label} className={active === page ? 'nav active' : 'nav'} onClick={() => { if (page === 'Create Assessment') { setEditing(emptyAssessment()); setActive(page); return } setActive(page) }}><Icon size={18} /><span>{label}</span></button>)}</nav><div className="side-bottom"><button className="nav"><Settings size={18} /><span>Settings</span></button><button className="nav"><HelpCircle size={18} /><span>Help & support</span></button><div className="profile"><div className="avatar">{user.name?.split(/\s+/).map(n => n[0]).join('').slice(0, 2).toUpperCase()}</div><div><b>{user.name}</b><small>Mentor</small></div><ChevronRight size={16} /></div></div></aside>
     <main className="sl-main"><header className="sl-header"><div><p>{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()}</p><h1>{active}</h1></div><div className="header-actions"><button className="icon-btn"><Search size={18} /></button><button className="icon-btn notification"><Bell size={18} /><i /></button><div className="role-badge">Mentor access</div><button className="logout-btn" onClick={() => { localStorage.removeItem('skilllens_user'); setUser(null) }}>Log out</button><div className="avatar">{user.name?.split(/\s+/).map(n => n[0]).join('').slice(0, 2).toUpperCase()}</div></div></header>
       <MentorView active={active} assessments={mine} mentorName={user.name} setEditing={setEditing} updateAssessments={updateAssessments} notify={notify} /></main>
     {editing && (editing.assessmentType === 'practical' ? <PracticalAssessmentModal assessment={editing} onClose={() => setEditing(null)} onSave={saveAssessment} saving={savingAssessment} /> : <AssessmentModal assessment={editing} onClose={() => setEditing(null)} onChoosePractical={() => setEditing({ ...emptyAssessment(), assessmentType: 'practical' })} onSave={saveAssessment} />)}
@@ -406,6 +406,7 @@ function MentorView({ active, assessments, mentorName, setEditing, updateAssessm
   if (active === 'MCQ Assessment') return <MentorSubmissions assessments={assessments} />;
   if (active === 'Practical Submissions') return <MentorPracticalSubmissions />;
   if (active === 'AI Insights') return <MentorInsights assessments={assessments} />;
+  if (active === 'Model Consumption') return <MentorAIUsage />;
   return <MentorDashboard assessments={assessments} mentorName={mentorName} setEditing={setEditing} updateAssessments={updateAssessments} notify={notify} />;
 }
 
@@ -575,6 +576,11 @@ function PublicAssessment({ token }) {
       localStorage.removeItem(`skilllens_attempt_answers_${token}_${attempt.attemptId}`);
       if (document.fullscreenElement) document.exitFullscreen?.().catch?.(()=>{});
       const score = data.score;
+      if (data.status === 'Evaluating') {
+        setAttempt({ ...attempt, ...data });
+        setStage('evaluating');
+        return;
+      }
       const total = data.totalMarks || assessment?.totalMarks || 0;
       const savedSubmission = { confirmation: data.confirmation, score: data.score ?? score, totalMarks: data.totalMarks || total, result: data.result || null };
       setAttempt({ ...attempt, ...savedSubmission });
@@ -617,6 +623,7 @@ function PublicAssessment({ token }) {
   if (assessment?.assessmentType === 'practical') return <PracticalAssessmentOverview assessment={assessment} token={token} />;
   const completedScore = Number(attempt?.score ?? attempt?.result?.score);
   const completedTotal = Number(attempt?.totalMarks ?? attempt?.result?.totalPossible ?? assessment?.totalMarks);
+  if (stage === 'evaluating') return <div className="public-assessment"><div className="public-logo">SkillLens <em>AI</em></div><section className="confirmation-card student-completion-card"><div className="confirmation-icon"><Clock3 size={36} /></div><span className="eyebrow">EVALUATION STATUS</span><h1>Evaluation in progress</h1><p>Your answers are submitted and being evaluated. Check My Results again shortly.</p><button className="primary student-dashboard-link" type="button" onClick={() => { window.location.href = '/student' }}>Open Student Dashboard</button></section></div>;
   if (stage === 'confirmed' || stage === 'submitted') return <div className="public-assessment"><div className="public-logo">SkillLens <em>AI</em></div><section className="confirmation-card student-completion-card"><div className="confirmation-icon"><CheckCircle2 size={40} /></div><span className="eyebrow">ASSESSMENT COMPLETED</span><h1>Assessment completed!</h1><p>{attempt?.studentName || student.name || 'Student'}, your assessment has been submitted successfully.</p>{Number.isFinite(completedScore)&&Number.isFinite(completedTotal)&&completedTotal>0 ? <div className="earned-marks-display"><span>MARKS EARNED</span><div><strong>{completedScore}</strong><i>/</i><b>{completedTotal}</b></div></div> : null}<blockquote className="completion-quote">“Every step forward is progress. Keep learning, keep growing.”</blockquote><button className="primary student-dashboard-link" type="button" onClick={() => { window.location.href = '/student' }}>Open Student Dashboard</button></section></div>;
   if (stage === 'instructions') return <div className="public-assessment"><div className="public-logo">SkillLens <em>AI</em></div><div className="instructions-card"><span className="eyebrow">ASSESSMENT INSTRUCTIONS</span><h1>{assessment.title}</h1><div className="instruction-meta"><span>{assessment.topic}</span><span>{assessment.difficulty}</span><span>{assessment.duration} minutes</span><span>{assessment.totalMarks} marks</span></div><div className="instructions-box"><h3>Before you begin</h3><p>{assessment.instructions || assessment.description || 'Answer every question carefully. The timer starts when you click Start Assessment and cannot be paused.'}</p></div><button className="primary" onClick={begin}>Start Assessment</button></div></div>;
   if (stage === 'assessment') return <div className="assessment-runner"><header><div className="public-logo">SkillLens <em>AI</em></div><h2>{assessment.title}</h2><div className="timer-display"><Clock3 size={17} />{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</div></header><div className="runner-layout"><aside><h3>Questions</h3><div className="question-nav">{assessment.questions.map((q, i) => <button key={i} title={`Question ${i + 1}`} className={`${current === i ? 'current' : ''} ${answers[i] !== undefined ? 'answered' : ''}`} onClick={() => setCurrent(i)}>{i + 1}</button>)}</div><div className="nav-legend"><span><i className="answered-dot" />Answered</span></div></aside><main><div className="runner-question"><div className="answer-head"><b>{current + 1}</b><span>{normalizeSection(assessment.questions[current]?.section, assessment.questions[current]?.type)}</span><span>{assessment.questions[current]?.type}</span><em>{assessment.questions[current]?.marks} marks</em></div><h3>{assessment.questions[current]?.text}</h3>{(assessment.questions[current]?.type === 'Multiple Choice' || assessment.questions[current]?.type === 'Multiple Select') && <div className="question-output-image">{(assessment.questions[current]?.imageData || assessment.questions[current]?.flowchartSvg || assessment.questions[current]?.generatedFlowchartImage) && <><h4>Study the flowchart/code output image and choose the expected output</h4><img className="runner-question-image" src={assessment.questions[current].flowchartSvg ? svgFlowchartDataUri(assessment.questions[current].flowchartSvg) : assessment.questions[current].generatedFlowchartImage || assessment.questions[current].imageData} alt="Expected output question reference" /></>}</div>}{assessment.questions[current]?.type === 'Multiple Choice' ? <div className="radio-options">{assessment.questions[current].options.map((option, j) => <label key={j}><input type="radio" checked={answers[current] === option} onChange={() => saveAnswers({ ...answers, [current]: option })} /><span>{option}</span></label>)}</div> : assessment.questions[current]?.type === 'Multiple Select' ? <div className="radio-options">{assessment.questions[current].options.map((option, j) => <label key={j}><input type="checkbox" checked={(answers[current] || []).includes(option)} onChange={() => { const selected = answers[current] || []; saveAnswers({ ...answers, [current]: selected.includes(option) ? selected.filter(x => x !== option) : [...selected, option] }) }} /><span>{option}</span></label>)}</div> : assessment.questions[current]?.answerType === 'Choose File' || assessment.questions[current]?.type === 'File Upload' ? <div className="file-upload-answer"><div className="flowchart-help"><b>Choose a file</b><p>Upload your completed work for this practical question.</p></div><input type="file" multiple onChange={async e => { const files = Array.from(e.target.files || []); const uploaded = await Promise.all(files.map(file => new Promise((resolve, reject) => { if (file.size > 6 * 1024 * 1024) { reject(new Error('Each file must be smaller than 6 MB')); return } const reader = new FileReader(); reader.onload = () => resolve({ name: file.name, type: file.type, size: file.size, dataUrl: reader.result }); reader.onerror = reject; reader.readAsDataURL(file) }))).catch(err => { alert(err.message); return null }); if (uploaded) saveAnswers({ ...answers, [current]: uploaded }) }} /><div className="uploaded-files">{Array.isArray(answers[current]) && answers[current].map((file, i) => <span key={i}>📄 {file.name}</span>)}</div></div> : assessment.questions[current]?.type === 'Flowchart' ? <div className="flowchart-answer"><div className="flowchart-help"><b>Upload your flowchart</b><p>Upload a clear image of the flowchart you created for this task.</p></div><input className="flowchart-image-input" type="file" accept="image/*" onChange={async e => { const file = e.target.files?.[0]; if (!file) return; if (file.size > 4 * 1024 * 1024) { alert('Each image must be smaller than 4 MB'); return } try { const imageData = await compressAssessmentImage(file); saveAnswers({ ...answers, [current]: { kind: 'flowchart', imageData, imageName: file.name } }) } catch (err) { alert(err.message) } }} />{typeof answers[current] === 'object' && answers[current]?.imageData && <div className="uploaded-flowchart-preview"><img src={answers[current].imageData} alt={answers[current].imageName || 'Uploaded flowchart'} /><button type="button" onClick={() => saveAnswers({ ...answers, [current]: null })}>Remove image</button></div>}</div> : assessment.questions[current]?.type === 'HTML/CSS Upload' ? <div className="file-upload-answer"><div className="flowchart-help"><b>Upload practical files</b><p>Upload HTML, CSS, JavaScript, image, or ZIP files.</p></div><input type="file" accept=".html,.htm,.css,.js,.zip,image/*" multiple onChange={async e => { const files = Array.from(e.target.files || []); const uploaded = await Promise.all(files.map(file => new Promise((resolve, reject) => { if (file.size > 4 * 1024 * 1024) { reject(new Error('Each file must be smaller than 4 MB')); return } const reader = new FileReader(); reader.onload = () => resolve({ name: file.name, type: file.type, size: file.size, dataUrl: reader.result }); reader.onerror = reject; reader.readAsDataURL(file) }))).catch(err => { alert(err.message); return null }); if (uploaded) saveAnswers({ ...answers, [current]: uploaded }) }} /><div className="uploaded-files">{Array.isArray(answers[current]) && answers[current].map((file, i) => <span key={i}>📄 {file.name}</span>)}</div></div> : <textarea rows="7" placeholder="Type your answer here..." value={answers[current] || ''} onChange={e => saveAnswers({ ...answers, [current]: e.target.value })} />}</div><div className="runner-actions"><div><button className="secondary" disabled={current === 0} onClick={() => setCurrent(current - 1)}>Previous</button><button className="primary" disabled={current === assessment.questions.length - 1} onClick={() => setCurrent(current + 1)}>Next</button></div></div><button className="submit-assessment" disabled={submitting} onClick={() => submit(false)}>{submitting ? 'Submitting...' : 'Submit Assessment'}</button></main></div></div>;
@@ -640,6 +647,43 @@ function MentorInsights({ assessments }) {
     </section>
   </div>;
 }
+function MentorAIUsage() {
+  const [filters,setFilters]=useState({from:'',to:'',feature:''});
+  const [usage,setUsage]=useState(null);
+  const [loading,setLoading]=useState(true);
+  const [loadError,setLoadError]=useState('');
+  const [reloadKey,setReloadKey]=useState(0);
+  useEffect(()=>{
+    setLoading(true);
+    api.get('/assessments/ai-usage/mentor',{params:{from:filters.from||undefined,to:filters.to||undefined,feature:filters.feature||undefined}})
+      .then(({data})=>{setUsage(data);setLoadError('')})
+      .catch(error=>{setUsage(null);setLoadError(error.response?.data?.error||error.message||'Unable to load AI usage.')})
+      .finally(()=>setLoading(false));
+  },[filters,reloadKey]);
+  const money=value=>new Intl.NumberFormat(undefined,{style:'currency',currency:'USD',maximumFractionDigits:6}).format(Number(value)||0);
+  return <div className="dashboard-content"><section className="content-panel ai-usage-panel">
+    <div className="panel-head"><div><span className="eyebrow">MODEL CONSUMPTION</span><h3>AI usage</h3></div></div>
+    <div className="ai-usage-filters">
+      <label>From<input type="date" value={filters.from} onChange={event=>setFilters(value=>({...value,from:event.target.value}))} /></label>
+      <label>To<input type="date" value={filters.to} onChange={event=>setFilters(value=>({...value,to:event.target.value}))} /></label>
+      <label>Feature<select value={filters.feature} onChange={event=>setFilters(value=>({...value,feature:event.target.value}))}><option value="">All features</option><option value="assessment_evaluation">Assessment evaluation</option><option value="assessment_generation">Assessment generation</option><option value="assessment_regeneration">Question regeneration</option></select></label>
+    </div>
+    {loadError&&<p className="practical-form-error" role="alert">{loadError} <button type="button" className="secondary" disabled={loading} onClick={()=>setReloadKey(key=>key+1)}>{loading?'Retrying…':'Retry'}</button></p>}
+    {loading&&!usage?<p className="ai-usage-empty" role="status">Loading AI usage…</p>:usage&&<>
+      <div className="ai-usage-metrics">
+        <Stat label="AI REQUESTS" value={usage.totalRequests} tone="purple" />
+        <Stat label="INPUT TOKENS" value={Number(usage.inputTokens||0).toLocaleString()} tone="pink" />
+        <Stat label="OUTPUT TOKENS" value={Number(usage.outputTokens||0).toLocaleString()} tone="green" />
+        <Stat label="TOTAL TOKENS" value={Number(usage.totalTokens||0).toLocaleString()} tone="orange" />
+        <Stat label="ESTIMATED COST" value={money(usage.estimatedCost)} tone="purple" />
+        <Stat label="AVG TOKENS / REQUEST" value={Number(usage.averageTokensPerRequest||0).toLocaleString()} tone="green" />
+        <Stat label="FAILED REQUESTS" value={usage.failedRequests} tone="orange" />
+      </div>
+      {Number(usage.unpricedRequests)>0&&<p className="ai-usage-note">Estimated cost excludes {usage.unpricedRequests} request(s) without configured model pricing.</p>}
+      <div className="ai-usage-features"><h4>Usage by feature</h4>{usage.byFeature?.length?usage.byFeature.map(item=><div className="ai-usage-feature-row" key={item.feature}><strong>{String(item.feature).replaceAll('_',' ')}</strong><span>{item.requests} requests</span><span>{Number(item.totalTokens||0).toLocaleString()} tokens</span><span>{money(item.estimatedCost)}</span><span>{item.failedRequests} failed</span></div>):<p className="ai-usage-empty">No AI requests for this filter.</p>}</div>
+    </>}
+  </section></div>;
+}
 function MentorAssessments({ assessments, setEditing, updateAssessments, notify }) {
   const changeStatus = async assessment => {
     const id = assessment.id || assessment._id;
@@ -653,7 +697,7 @@ function MentorAssessments({ assessments, setEditing, updateAssessments, notify 
   };
   return <div className="dashboard-content"><section className="welcome-row"><div><span className="eyebrow">ASSESSMENT LIBRARY</span><h2>My Assessments</h2></div><button className="primary" onClick={() => setEditing(emptyAssessment())}><Plus size={17} />Create Assessment</button></section><section className="content-panel"><div className="panel-head"><div><span className="eyebrow">ALL ASSESSMENTS</span><h3>{assessments.length} assessments</h3></div></div>{assessments.map(a => <div className="assessment-card" key={a.id || a._id}><div className="assessment-icon"><ClipboardCheck size={21} /></div><div className="assessment-main"><h3>{a.title}</h3><p>{a.assessmentType === 'practical' ? a.technology : a.subject} <i /> {a.topic || 'No topic'} <i /> {a.difficulty}</p><div className="meta-pills"><span>{a.assessmentType === 'practical' ? `${a.tasks?.length || 0} practical tasks` : `${a.questions?.length || 0} questions`}</span><span>{a.deadline ? `Due ${new Date(a.deadline).toLocaleDateString()}` : `${a.duration} min`}</span><span>{a.totalMarks} marks</span>{a.assessmentType && a.assessmentType !== 'manual' && <span>{a.assessmentType === 'practical' ? 'Practical' : 'AI generated'}</span>}</div></div><div className="card-actions"><em className={`status ${a.status}`}>{a.isActive ? 'Active' : a.status === 'published' ? 'Published' : a.status === 'closed' ? 'Closed' : 'Draft'}</em>{a.status === 'published' && <div className="link-control"><input readOnly value={`${window.location.origin}/assessment/${assessmentToken(a)}`} /><button title="Copy assessment link" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/assessment/${assessmentToken(a)}`); notify('Assessment link copied') }}>Copy</button><button title={a.isActive ? 'Deactivate link' : 'Activate link'} className={a.isActive ? 'deactivate' : 'activate'} onClick={() => toggleAssessmentLink(a, assessments, updateAssessments, notify)}>{a.isActive ? 'Deactivate' : 'Activate'}</button></div>}<div className="assessment-card-actions">{(a.assessmentType === 'practical' || a.status === 'published' || a.status === 'draft') && <button className="assessment-status-action" onClick={() => changeStatus(a)}>{a.status === 'published' ? 'Unpublish' : 'Publish'}</button>}<button title="Edit" onClick={() => setEditing({ ...a })}><Pencil size={15} /></button><button title="Delete" onClick={() => { if (confirm('Delete this assessment?')) { updateAssessments(assessments.filter(x => (x.id || x._id) !== (a.id || a._id))); notify('Assessment deleted') } }}><Trash2 size={15} /></button></div></div></div>)}</section></div>;
 }
-function MentorSubmissionDetail({ item, onBack, onRemove, onFeedbackUpdated }) {
+function MentorSubmissionDetail({ item, onBack, onRemove, onFeedbackUpdated, onEvaluationUpdated }) {
   const feedback = item.result || {};
   const reviews = feedback.questionResults || feedback.questionReview || item.questionReview || [];
   const correctCount = submissionAnswerCount(item, 'correctCount');
@@ -665,6 +709,8 @@ function MentorSubmissionDetail({ item, onBack, onRemove, onFeedbackUpdated }) {
   const [feedbackText, setFeedbackText] = useState(feedback.mentorFeedback || '');
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState('');
+  const [retrying,setRetrying]=useState(false);
+  const [retryError,setRetryError]=useState('');
 
   const saveFeedback = async () => {
     setSaving(true);
@@ -679,6 +725,16 @@ function MentorSubmissionDetail({ item, onBack, onRemove, onFeedbackUpdated }) {
     } finally {
       setSaving(false);
     }
+  };
+
+  const retryEvaluation=async()=>{
+    setRetrying(true);
+    setRetryError('');
+    try{
+      const {data}=await api.post(`/assessments/submissions/${item.id}/evaluate`);
+      onEvaluationUpdated(item.id,data);
+    }catch(error){setRetryError(error.response?.data?.error||error.message||'Unable to retry evaluation.')}
+    finally{setRetrying(false)}
   };
 
   return (
@@ -713,6 +769,7 @@ function MentorSubmissionDetail({ item, onBack, onRemove, onFeedbackUpdated }) {
           <div><span>Needs mentor review</span><strong>{needsReviewCount}</strong></div>
         </div>
         {feedback.summary&&<p className="mcq-result-summary">{feedback.summary}</p>}
+        {feedback.evaluationStatus&&<div className={`ai-evaluation-state ${feedback.evaluationStatus}`}><span>AI evaluation · {feedback.evaluationStatus.replaceAll('_',' ')}</span>{feedback.evaluationStatus==='failed'&&<button type="button" className="secondary" disabled={retrying} onClick={retryEvaluation}>{retrying?'Retrying…':'Retry evaluation'}</button>}{retryError&&<p role="alert">{retryError}</p>}</div>}
       </section>
 
       <section className="content-panel">
@@ -773,6 +830,7 @@ function MentorSubmissionDetail({ item, onBack, onRemove, onFeedbackUpdated }) {
           ? <StudentAnswerReview reviews={reviews} initiallyOpen />
           : <p className="mcq-result-summary">No question-level result details were saved for this submission.</p>}
       </section>
+      {feedback.evidence?.length>0&&<section className="content-panel ai-evidence-panel"><span className="eyebrow">GROUNDED FEEDBACK</span><h3>Evidence from submitted answers</h3>{feedback.confidence&&<p className="ai-confidence">Confidence · {feedback.confidence}</p>}{feedback.evidence.map((entry,index)=><article className="ai-evidence-row" key={`${entry.questionIndex}-${index}`}><strong>Question {Number(entry.questionIndex)+1}</strong><blockquote>{entry.submissionQuote}</blockquote><p>{entry.claim}</p></article>)}</section>}
     </div>
   );
 }
@@ -834,6 +892,9 @@ function MentorSubmissions({ assessments = [] }) {
   const handleFeedbackUpdated = (submissionId, feedbackText) => {
     setItems(v => v.map(it => it.id === submissionId ? { ...it, result: { ...(it.result || {}), mentorFeedback: feedbackText } } : it));
   };
+  const handleEvaluationUpdated = (submissionId, data) => {
+    setItems(v => v.map(it => it.id === submissionId ? { ...it, status: data.status, score: data.result?.score ?? it.score, needsReview: data.result?.needsReview ?? it.needsReview, result: data.result || it.result } : it));
+  };
   if (selected) {
     const item = items.find(i => i.id === selected);
     if (item) {
@@ -843,6 +904,7 @@ function MentorSubmissions({ assessments = [] }) {
           onBack={() => setSelected(null)}
           onRemove={removeSubmission}
           onFeedbackUpdated={handleFeedbackUpdated}
+          onEvaluationUpdated={handleEvaluationUpdated}
         />
       );
     }
@@ -865,7 +927,23 @@ function AssessmentModal({ assessment, onClose, onSave, onChoosePractical }) {
   const removeQuestion = (i) => update('questions', form.questions.filter((_, idx) => idx !== i));
   const regenerate = (i) => { const q = form.questions[i]; const options = q.type === 'Multiple Choice' || q.type === 'Multiple Select' ? q.options : undefined; api.post('/assessments/ai/regenerate', { question: q.topic ? q : q.text, topic: form.topic, subject: form.subject, difficulty: q.difficulty, type: q.type, options }).then(({ data }) => { if (data?.question) { const qs = [...form.questions]; qs[i] = { ...qs[i], ...data.question }; update('questions', qs) } }).catch(() => alert('AI regeneration is unavailable. Check the server AI configuration.')) };
   const questionChanged = (i, key, value) => { const qs = [...form.questions]; qs[i] = { ...qs[i], [key]: value }; if (key === 'answerType') { const type = value === 'Multiple Choice' || value === 'Multiple Select' ? value : value === 'Choose File' ? 'File Upload' : 'Paragraph'; qs[i].type = type; qs[i].answerType = value; qs[i].section = value === 'Choose File' || value === 'Paragraph' ? 'Task / Practical' : 'MCQ'; if (value !== 'Multiple Choice' && value !== 'Multiple Select') qs[i].options = [] } if (key === 'type') { qs[i].answerType = value === 'Multiple Choice' ? 'Multiple Choice' : value === 'Multiple Select' ? 'Multiple Select' : value === 'File Upload' ? 'Choose File' : 'Paragraph'; qs[i].section = value === 'File Upload' || value === 'Short Answer' || value === 'Long Answer' || value === 'Paragraph' ? 'Task / Practical' : 'MCQ'; if (value !== 'Multiple Choice' && value !== 'Multiple Select') qs[i].options = [] } update('questions', qs) };
-  const validate = () => { if (!form.title.trim()) return 'Assessment title is required'; if (!form.topic.trim()) return 'Topic is required'; if (!form.duration || +form.duration <= 0) return 'Enter a valid duration'; if (!form.questions.length) return 'Add at least one question'; for (const q of form.questions) { if (!q.text.trim()) return 'Every question needs question text'; if ((q.type === 'Multiple Choice' || q.type === 'Multiple Select') && (!q.options?.length || q.options.some(o => !o?.trim()) || !q.correctAnswer || (q.type === 'Multiple Select' && (!Array.isArray(q.correctAnswer) || !q.correctAnswer.length)))) return 'Complete MCQ options and select the correct answer' } return '' };
+  const validate = () => {
+    if (!form.title.trim()) return 'Assessment title is required';
+    if (!form.topic.trim()) return 'Topic is required';
+    if (!form.duration || +form.duration <= 0) return 'Enter a valid duration';
+    if (!form.questions.length) return 'Add at least one question';
+    for (const question of form.questions) {
+      if (!question.text.trim()) return 'Every question needs question text';
+      if (question.type !== 'Multiple Choice' && question.type !== 'Multiple Select') continue;
+      const options = Array.isArray(question.options) ? question.options : [];
+      const completeOptions = options.length >= 2 && options.every(option => typeof option === 'string' && option.trim());
+      const validAnswer = question.type === 'Multiple Choice'
+        ? typeof question.correctAnswer === 'string' && options.includes(question.correctAnswer)
+        : Array.isArray(question.correctAnswer) && question.correctAnswer.length > 0 && question.correctAnswer.every(answer => options.includes(answer));
+      if (!completeOptions || !validAnswer) return 'Complete MCQ options and select the correct answer';
+    }
+    return '';
+  };
   const save = (status) => { const error = validate(); if (error) return alert(error); const questions = form.questions.map(q => ({ ...q, answerType: q.answerType || (q.type === 'Multiple Choice' || q.type === 'Multiple Select' ? q.type : q.type === 'File Upload' ? 'Choose File' : 'Paragraph'), section: q.answerType === 'Choose File' || q.answerType === 'Paragraph' || q.type === 'Flowchart' || q.type === 'HTML/CSS Upload' || q.type === 'Coding / Problem Solving' || q.type === 'Short Answer' || q.type === 'Long Answer' ? 'Task / Practical' : 'MCQ' })); const totalMarks=questions.reduce((sum,question)=>sum+(Number(question.marks)||0),0); onSave({ ...form, assessmentType: form.assessmentType || 'manual', questions, totalMarks, passingMarks:Math.min(Number(form.passingMarks)||0,totalMarks), id: form.id || form._id || Date.now().toString(), status, createdAt: form.createdAt || new Date().toISOString() }) };
   const generate = async () => { if (!ai.title.trim() || !ai.count || Number(ai.count) < 1) return alert('Enter a title/topic and number of questions'); setGenerating(true); try { const { data } = await api.post('/assessments/ai/generate', { title: ai.title, description: ai.description, subject: ai.subject, difficulty: ai.difficulty, count: Number(ai.count), type: ai.type, duration: Number(ai.duration) || 30, instructions: ai.instructions, prompt: ai.prompt }); const questions = (data.questions || []).map(q => ({ ...emptyQuestion(), ...q, type: q.type || 'Multiple Choice', answerType: q.answerType || (q.type === 'Multiple Choice' || q.type === 'Multiple Select' ? q.type : q.type === 'File Upload' || q.type === 'Flowchart' || q.type === 'HTML/CSS Upload' || q.type === 'Coding / Problem Solving' ? 'Choose File' : 'Paragraph'), marks: String(q.marks || 5), difficulty: q.difficulty || ai.difficulty, options: q.options || ['', '', '', ''], section: q.section || (q.type === 'Flowchart' || q.type === 'Coding / Problem Solving' || q.type === 'HTML/CSS Upload' || q.type === 'File Upload' || q.answerType === 'Choose File' || q.answerType === 'Paragraph' ? 'Task / Practical' : 'MCQ'), correctAnswer: q.correctAnswer || '', expectedAnswer: q.expectedAnswer || '', evaluationGuidelines: q.evaluationGuidelines || '' })); setForm(v => ({ ...v, assessmentType: 'ai_generated', title: ai.title, subject: ai.subject, topic: ai.title, difficulty: ai.difficulty, duration: String(ai.duration || 30), instructions: ai.instructions || v.instructions, questions: questions.length ? questions : [emptyQuestion()], status: 'draft', isActive: false })); setMode('editor'); if (data.previewFallback) alert('AI API key is not configured. The app loaded a preview-only sample set; connect Gemini or OpenAI before publishing AI-generated content.') } catch (err) { alert(err.response?.data?.error || 'AI generation failed') } finally { setGenerating(false) } };
   if (mode === 'choice') return <div className="modal-backdrop open"><div className="creation-choice-modal"><div className="modal-header"><div><span className="eyebrow">ASSESSMENT BUILDER</span><h2>Create assessment</h2></div><button className="close" onClick={onClose}><X size={18} /></button></div><div className="creation-options"><button onClick={() => setMode('ai')}><div className="create-option-icon ai"><BarChart3 size={22} /></div><h3>AI Generated Assessment</h3><p>Describe your assessment and review generated questions.</p><span>Generate assessment <ChevronRight size={15} /></span></button><button onClick={() => setMode('manual')}><div className="create-option-icon"><Pencil size={22} /></div><h3>Manual Assessment</h3><p>Add a title, instructions, and questions yourself.</p><span>Start building <ChevronRight size={15} /></span></button><button onClick={onChoosePractical}><div className="create-option-icon practical"><FileText size={22} /></div><h3>Practical Assessment</h3><p>Set project tasks, requirements, rubric marks, and test cases.</p><span>Create practical <ChevronRight size={15} /></span></button></div></div></div>;

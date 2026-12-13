@@ -11,7 +11,7 @@ const assessmentAttemptSchema = new mongoose.Schema({
   remainingTime: Number,
   answers: { type: [mongoose.Schema.Types.Mixed], default: [] },
   score: {type: Number, default: 0},
-  status: {type: String, enum: ['In Progress','Submitted','Evaluated'], default: 'In Progress', index: true}
+  status: {type: String, enum: ['In Progress','Evaluating','Submitted','Evaluated'], default: 'In Progress', index: true}
 },{timestamps:true});
 
 assessmentAttemptSchema.index({assessmentToken:1,studentEmail:1});

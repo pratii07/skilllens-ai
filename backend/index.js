@@ -1,9 +1,10 @@
-import express from 'express'; import cors from 'cors'; import mongoose from 'mongoose'; import dotenv from 'dotenv'; import {fileURLToPath} from 'url'; import path from 'path'; import User from './models/User.js'; import bcrypt from 'bcryptjs'; import authRoutes from './routes/auth.js'; import assessmentRoutes from './routes/assessments.js'; import {connectDatabase} from './db/connect.js';
+import express from 'express'; import cors from 'cors'; import mongoose from 'mongoose'; import dotenv from 'dotenv'; import {fileURLToPath} from 'url'; import path from 'path'; import crypto from 'node:crypto'; import User from './models/User.js'; import bcrypt from 'bcryptjs'; import authRoutes from './routes/auth.js'; import assessmentRoutes from './routes/assessments.js'; import {connectDatabase} from './db/connect.js';
 const backendDir=path.dirname(fileURLToPath(import.meta.url)); dotenv.config({path:path.resolve(backendDir,'../.env')});
 const production=process.env.NODE_ENV==='production';
 const allowedOrigins=(process.env.FRONTEND_URL||'').split(',').map(value=>{try{return new URL(value.trim()).origin}catch{return ''}}).filter(Boolean);
 if(production&&(!process.env.MONGODB_URI||!process.env.JWT_SECRET||process.env.JWT_SECRET.length<32||!allowedOrigins.length))throw new Error('Production requires MONGODB_URI, FRONTEND_URL, and a JWT_SECRET of at least 32 characters');
 const app = express();
+app.use((req,res,next)=>{const incoming=String(req.headers['x-request-id']||'');req.requestId=/^[A-Za-z0-9._-]{1,80}$/.test(incoming)?incoming:crypto.randomUUID();res.setHeader('X-Request-ID',req.requestId);next()});
 app.use(cors({origin(origin,callback){if(!production||!origin)return callback(null,true);try{return callback(null,allowedOrigins.includes(new URL(origin).origin))}catch{return callback(null,false)}}}));
 app.use(express.json({ limit: '5mb' }));
 app.get('/api/health', (req, res) => {const mongo=mongoose.connection.readyState===1?'connected':'disconnected';return res.status(mongo==='connected'?200:503).json({status:mongo==='connected'?'ok':'degraded',mongo})});
@@ -23,4 +24,4 @@ async function startDatabase() {
     setTimeout(startDatabase, 30000);
   }
 }
-app.use((err, req, res, next) => { console.error(err); res.status(err.status || 500).json({ error: process.env.NODE_ENV==='production'?'Internal server error':err.message||'Internal server error' }) }); const port = process.env.PORT || 4000; startDatabase(); app.listen(port, () => console.log(`SkillLens API listening on port ${port}`));
+app.use((err, req, res, next) => { console.error(JSON.stringify({event:'api_request_failed',requestId:req.requestId,errorCode:err.code||err.name||'API_ERROR'})); res.status(err.status || 500).json({ error: process.env.NODE_ENV==='production'?'Internal server error':err.message||'Internal server error',requestId:req.requestId }) }); const port = process.env.PORT || 4000; startDatabase(); app.listen(port, () => console.log(`SkillLens API listening on port ${port}`));

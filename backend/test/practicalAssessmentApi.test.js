@@ -5,9 +5,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { PRACTICAL_STAGING_ROOT } from '../utils/practicalProjectArchive.js';
+import { assessmentQuestionsSchema } from '../schemas/assessmentGeneration.js';
 import { Readable } from 'node:stream';
 process.env.MONGODB_URI = '';
-const { default: assessmentRoutes } = await import('../routes/assessments.js');
+const { default: assessmentRoutes, validStudentId } = await import('../routes/assessments.js');
 const routeRequest = (path, method, { body = {}, params = {}, query = {}, role = 'mentor', email = 'mentor@example.com', headers = {} } = {}) => new Promise((resolve, reject) => {
   const route = assessmentRoutes.stack.find(layer => layer.route?.path === path && layer.route.methods[method.toLowerCase()]);
   assert.ok(route, `${method} ${path} route should exist`);
@@ -145,4 +146,44 @@ test('student can upload a valid project ZIP and refresh its submission status',
   assert.ok(rubric.suggestions.length>0);
   const refreshed=await routeRequest('/public/:token/practical-submission','get',{params:{token},role:'student',email:'student-upload@example.com',headers:studentHeaders});assert.equal(refreshed.body.submission.id,upload.body.submission.id);
   const duplicate=await routeProjectUpload(`/public/${token}/practical-submission`,{token,authToken:studentToken,zip:oneFileZip('package.json','{}'),name:'another-project.zip'});assert.equal(duplicate.status,409);
+});
+
+test('AI-generated answer keys survive assessment saving and deterministic grading',async()=>{
+  const [generatedQuestion]=assessmentQuestionsSchema.parse({questions:[{text:'Choose the result of 2 + 2.',type:'Multiple Choice',answerType:'Multiple Choice',marks:5,difficulty:'Beginner',options:['3','4'],correctAnswer:'4',expectedAnswer:'4'}]}).questions;
+  const created=await routeRequest('/','post',{body:{assessmentType:'ai_generated',title:'Generated answer-key API test',subject:'Math',phase:'Phase 1',topic:'Addition',difficulty:'Beginner',duration:30,totalMarks:5,passingMarks:3,allowedEmails:['submission-student@example.com'],questions:[generatedQuestion]}});
+  assert.equal(created.status,201);
+  assert.equal(created.body.questions[0].correctAnswer,'4');
+  const published=await routeRequest('/:id/publish','patch',{params:{id:created.body.id}});
+  const activated=await routeRequest('/:id/link','patch',{params:{id:created.body.id},body:{isActive:true}});
+  assert.equal(published.status,200);assert.equal(activated.status,200);
+  const token=published.body.uniqueToken;
+  const started=await routeRequest('/public/:token/start','post',{params:{token},body:{name:'Submission Student',email:'submission-student@example.com'},role:'student',email:'submission-student@example.com'});
+  assert.equal(started.status,201,JSON.stringify(started.body));
+  const params={token,attemptId:started.body.attemptId};
+  const empty=await routeRequest('/public/:token/attempt/:attemptId/submit','post',{params,body:{answers:[]},role:'student',email:'submission-student@example.com'});
+  assert.equal(empty.status,400);
+  const submitted=await routeRequest('/public/:token/attempt/:attemptId/submit','post',{params,body:{answers:[{questionIndex:0,answer:'4'}]},role:'student',email:'submission-student@example.com'});
+  assert.equal(submitted.status,200,JSON.stringify(submitted.body));
+  assert.equal(submitted.body.score,5);
+  assert.equal(submitted.body.result.questionResults[0].correctAnswer,'4');
+  const duplicate=await routeRequest('/public/:token/attempt/:attemptId/submit','post',{params,body:{answers:[{questionIndex:0,answer:'4'}]},role:'student',email:'submission-student@example.com'});
+  assert.equal(duplicate.status,200);
+  assert.equal(duplicate.body.score,5);
+});
+
+test('AI usage analytics and evaluation retry require mentor access',async()=>{
+  const usage=await routeRequest('/ai-usage/mentor','get',{role:'student'});
+  const retry=await routeRequest('/submissions/:id/evaluate','post',{params:{id:'not-an-id'},role:'student'});
+  assert.equal(usage.status,403);
+  assert.equal(retry.status,403);
+  const mentorUsage=await routeRequest('/ai-usage/mentor','get');
+  assert.equal(mentorUsage.status,200);
+  assert.equal(mentorUsage.body.totalRequests,0);
+});
+
+test('attempt student IDs accept only registered student ObjectIds',()=>{
+  assert.equal(validStudentId({user:{id:'demo-mentor',role:'mentor'}}),undefined);
+  assert.equal(validStudentId({user:{id:'demo-student',role:'student'}}),undefined);
+  const studentId='507f1f77bcf86cd799439011';
+  assert.equal(validStudentId({user:{id:studentId,role:'student'}}),studentId);
 });

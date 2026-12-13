@@ -31,6 +31,12 @@ const questionResultSchema = new mongoose.Schema({
   aiAnalysis: String
 }, { _id: false });
 
+const evidenceSchema = new mongoose.Schema({
+  questionIndex: Number,
+  submissionQuote: String,
+  claim: String
+}, { _id: false });
+
 const practicalSubmissionSchema = new mongoose.Schema({
   status: { type: String, enum: ['awaiting_evaluation', 'evaluating', 'evaluated', 'failed'], default: 'awaiting_evaluation' },
   submittedAt: { type: Date, default: Date.now }
@@ -42,7 +48,7 @@ const submissionSchema = new mongoose.Schema({
   studentName: { type: String, required: true, trim: true },
   studentEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
   attempt: { type: mongoose.Schema.Types.ObjectId, ref: 'AssessmentAttempt', required: false },
-  status: { type: String, enum: ['Submitted', 'Evaluated', 'Evaluation Failed'], default: 'Submitted' },
+  status: { type: String, enum: ['Evaluating', 'Submitted', 'Evaluated', 'Evaluation Failed'], default: 'Submitted' },
   practicalSubmission: { type: practicalSubmissionSchema, default: undefined },
   result: {
     score: Number,
@@ -57,6 +63,13 @@ const submissionSchema = new mongoose.Schema({
     improvementAreas: [String],
     nextSteps: [String],
     improvements: [String],
+      conceptualGaps: [String],
+      suggestions: [String],
+      confidence: { type: String, enum: ['low', 'medium', 'high'] },
+      evidence: [evidenceSchema],
+      questionWiseFeedback: [mongoose.Schema.Types.Mixed],
+      evaluationStatus: { type: String, enum: ['pending', 'evaluating', 'complete', 'failed'] },
+      evaluationRequestId: String,
     mentorFeedback: String,
     practicalReview: [mongoose.Schema.Types.Mixed],
     correctCount: Number,
